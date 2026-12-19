@@ -36,11 +36,13 @@ public class HdBillboardTests
     [Fact]
     public void ViewsHaveIndependentSilhouettesAndRotateTheNormalBasis()
     {
-        var front = BillboardRenderer.Render(Asymmetric(), p => Color(p), 128, unitsPerPixel: 12, originCentered: true, shaded: false)!;
-        var side = BillboardRenderer.Render(Asymmetric(), p => Color(p), 128, unitsPerPixel: 12, originCentered: true, shaded: false, view: BillboardView.Side)!;
-        Assert.Equal(800, front.WorldWidth); Assert.Equal(400, side.WorldWidth);
-        Assert.All(Visible(front.Rgba), i => { Assert.True(front.Rgba[i * 4] > 200); Assert.True(i % front.Width >= front.Width / 2); });
-        Assert.All(Visible(side.Rgba), i => { Assert.True(side.Rgba[i * 4 + 1] > 200); Assert.True(i % side.Width >= side.Width / 2); });
+        var front = BillboardRenderer.Render(Asymmetric(), p => Color(p), 128, unitsPerPixel: 12, shaded: false)!;
+        var side = BillboardRenderer.Render(Asymmetric(), p => Color(p), 128, unitsPerPixel: 12, shaded: false, view: BillboardView.Side)!;
+        // Tight extents: the front view spans X[-200,400] (600 wide, centered at 100), the side view the model's Y span (200).
+        Assert.Equal(600, front.WorldWidth); Assert.Equal(200, side.WorldWidth);
+        Assert.Equal(100, front.CenterX); Assert.Equal(100, side.CenterX);
+        Assert.All(Visible(front.Rgba), i => { Assert.True(front.Rgba[i * 4] > 200); Assert.True(i % front.Width >= front.Width / 3); });
+        Assert.All(Visible(side.Rgba), i => Assert.True(side.Rgba[i * 4 + 1] > 200));
         foreach (var image in new[] { front, side })
             Assert.All(Visible(image.Rgba), i => Assert.InRange(image.NormalRgba![i * 4 + 2], (byte)248, (byte)255));
     }
@@ -78,8 +80,9 @@ public class HdBillboardTests
         Assert.All(front.Concat(side), uv => { Assert.InRange(uv.X, 0f, 1f); Assert.InRange(uv.Y, 0f, 1f); });
         Assert.True(front.Max(uv => uv.X) - front.Min(uv => uv.X) < 1f);
         Assert.NotEqual((front.Min(uv => uv.X), front.Min(uv => uv.Y)), (side.Min(uv => uv.X), side.Min(uv => uv.Y)));
-        Assert.Equal(800, cards.Parts[0].Positions.Max(p => p.X) - cards.Parts[0].Positions.Min(p => p.X));
-        Assert.Equal(400, cards.Parts[1].Positions.Max(p => p.Y) - cards.Parts[1].Positions.Min(p => p.Y));
+        // Each card spans its view's true extent, offset so the silhouette sits where the model's canopy was.
+        Assert.Equal(-200f, cards.Parts[0].Positions.Min(p => p.X)); Assert.Equal(400f, cards.Parts[0].Positions.Max(p => p.X));
+        Assert.Equal(0f, cards.Parts[1].Positions.Min(p => p.Y)); Assert.Equal(200f, cards.Parts[1].Positions.Max(p => p.Y));
 
         var own = source.Build(near)!;
         Assert.EndsWith("_1.dds", own.Parts[0].Material.Textures[0]); Assert.EndsWith("_2.dds", own.Parts[1].Material.Textures[0]);
@@ -112,8 +115,8 @@ public class HdBillboardTests
         var source = new TreeCardSource(assets); var cards = source.Build(TreeCardSource.Prefix + item.Output)!;
         Assert.Equal(2, cards.Parts.Count);
         Assert.EndsWith("_1.dds", cards.Parts[0].Material.Textures[0]); Assert.EndsWith("_2.dds", cards.Parts[1].Material.Textures[0]);
-        Assert.Equal(800, cards.Parts[0].Positions.Max(p => p.X) - cards.Parts[0].Positions.Min(p => p.X));
-        Assert.Equal(400, cards.Parts[1].Positions.Max(p => p.Y) - cards.Parts[1].Positions.Min(p => p.Y));
+        Assert.Equal(-200f, cards.Parts[0].Positions.Min(p => p.X)); Assert.Equal(400f, cards.Parts[0].Positions.Max(p => p.X));
+        Assert.Equal(0f, cards.Parts[1].Positions.Min(p => p.Y)); Assert.Equal(200f, cards.Parts[1].Positions.Max(p => p.Y));
         string before = source.Fingerprint(TreeCardSource.Prefix + item.Output)!;
         var originalSide = File.ReadAllBytes(GamePath.ToFileSystemPath(f.Output, stem + "_2.dds"));
         TextureFixture.Put(f.Output, stem + "_2.dds", TextureFixture.Solid(20, 20, 220));
@@ -154,14 +157,14 @@ public class HdBillboardTests
         var request = f.Textures.Request with { Stitched = false, Trees = true, BillboardMaxSize = 1024, UnitsPerPixel = 12, Billboards = new(HdViews: false) };
         var scaled = TextureGeneration.Run(request); Assert.True(scaled.Published);
         var item = Assert.Single(scaled.Items, i => i.Source.EndsWith(@"\testtree.nif"));
-        Assert.Equal((512, 256), (item.Width, item.Height));
+        Assert.Equal((256, 256), (item.Width, item.Height));
         File.WriteAllText(Path.Combine(f.Textures.Resources, "Configs", "DynDOLOD_SSE_TexGen_Billboards_skyrimesm.txt"), $"Skyrim.esm;{key.ID:X8};True,Scale=1\n");
         var overridden = TextureGeneration.Run(request); Assert.True(overridden.Published);
         var smaller = Assert.Single(overridden.Items, i => i.Source.EndsWith(@"\testtree.nif"));
-        Assert.Equal((128, 64), (smaller.Width, smaller.Height));
+        Assert.Equal((64, 64), (smaller.Width, smaller.Height));
         string text = File.ReadAllText(GamePath.ToFileSystemPath(f.Textures.Output, smaller.Output[..^4] + ".txt"));
         var billboard = TreeBillboard.Parse(smaller.Output, text)!;
-        Assert.Equal(800, billboard.Width); Assert.Equal(400, billboard.Height); Assert.Contains("ResolutionScale=1", text);
+        Assert.Equal(400, billboard.Width); Assert.Equal(400, billboard.Height); Assert.Contains("ResolutionScale=1", text);
     }
 
     [Theory]

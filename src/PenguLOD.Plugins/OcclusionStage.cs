@@ -158,7 +158,7 @@ public static class OcclusionStage
                 foreach (var t in trees)
                 {
                     if (!string.Equals(t.Worldspace, ws, StringComparison.OrdinalIgnoreCase)) continue;
-                    float half = Math.Max(t.Billboard.Width * 0.5f, 64f);
+                    float half = Math.Max(t.Billboard.Width * 0.5f + MathF.Abs(t.Billboard.Offset), 64f);
                     heights.RaiseTop(t.Position.X - half, t.Position.Y - half, t.Position.X + half, t.Position.Y + half,
                         t.Position.Z + Math.Max(t.Billboard.Height, t.Billboard.Height + t.Billboard.ShiftZ));
                     treeCount++;

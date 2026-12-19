@@ -187,6 +187,7 @@ public sealed class TreeCardSource : ISyntheticMeshSource
             Vector3.Zero, 1f);
 
         // Two upright cards crossing at the trunk, bottom at ShiftZ (scaled with the tree by the reference transform).
+        // The front-view card sits Offset off the origin so the tight-width silhouette lands where the model's canopy was.
         float hw = bb.Width * 0.5f, z0 = bb.ShiftZ, z1 = bb.ShiftZ + bb.Height;
         var pos = new Vector3[8];
         var uv = new Vector2[8];
@@ -197,12 +198,13 @@ public sealed class TreeCardSource : ISyntheticMeshSource
         for (int c = 0; c < 2; c++)
         {
             var dir = c == 0 ? Vector3.UnitX : Vector3.UnitY;
+            var center = c == 0 ? dir * bb.Offset : Vector3.Zero;
             var normalDir = c == 0 ? -Vector3.UnitY : Vector3.UnitX;
             int v = c * 4;
-            pos[v] = -dir * hw + new Vector3(0, 0, z0);
-            pos[v + 1] = dir * hw + new Vector3(0, 0, z0);
-            pos[v + 2] = dir * hw + new Vector3(0, 0, z1);
-            pos[v + 3] = -dir * hw + new Vector3(0, 0, z1);
+            pos[v] = center - dir * hw + new Vector3(0, 0, z0);
+            pos[v + 1] = center + dir * hw + new Vector3(0, 0, z0);
+            pos[v + 2] = center + dir * hw + new Vector3(0, 0, z1);
+            pos[v + 3] = center - dir * hw + new Vector3(0, 0, z1);
             uv[v] = new Vector2(u0, v1); uv[v + 1] = new Vector2(u1, v1); uv[v + 2] = new Vector2(u1, v0); uv[v + 3] = new Vector2(u0, v0);
             // NIF tangent frame: tangent along +V (down the card), bitangent along +U (across it).
             for (int k = 0; k < 4; k++) { nrm[v + k] = normalDir; tan[v + k] = -Vector3.UnitZ; bit[v + k] = dir; }
@@ -230,7 +232,7 @@ public sealed class TreeCardSource : ISyntheticMeshSource
         var dir = side ? Vector3.UnitY : Vector3.UnitX;
         var normalDir = side ? Vector3.UnitX : -Vector3.UnitY;
         float half = bb.Width * .5f;
-        var bottom = new Vector3(0, 0, bb.ShiftZ); var top = bottom + Vector3.UnitZ * bb.Height;
+        var bottom = dir * bb.Offset + new Vector3(0, 0, bb.ShiftZ); var top = bottom + Vector3.UnitZ * bb.Height;
         return new LodMeshPart
         {
             Name = side ? "Side billboard" : "Front billboard",

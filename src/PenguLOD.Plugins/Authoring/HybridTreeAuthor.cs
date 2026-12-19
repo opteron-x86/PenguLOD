@@ -12,7 +12,8 @@ namespace PenguLOD.Plugins.Authoring;
 /// <summary>Matching native trunk cards and textures, in the full tree's coordinate system.</summary>
 internal sealed class HybridTreeAuthor(AssetIndex assets, Tree3DSettings settings, string? cacheRoot = null)
 {
-    internal sealed record Frame(float Width, float Height, float Bottom);
+    /// <summary>One trunk view's card: size, bottom Z, and the horizontal center the card is offset by so the bark lands on the model origin.</summary>
+    internal sealed record Frame(float Width, float Height, float Bottom, float Center = 0f);
     internal sealed record Entry(string Stem, Frame Front, Frame Side, IReadOnlyDictionary<string, string> Files);
     internal sealed record Result(LodMesh Crown, IReadOnlyList<LodMeshPart> Cards, Entry Resources);
     private readonly string _root = cacheRoot ?? Path.Combine(Path.GetDirectoryName(TreeBillboardSynth.CacheRoot)!, "HybridTrees");
@@ -31,7 +32,7 @@ internal sealed class HybridTreeAuthor(AssetIndex assets, Tree3DSettings setting
             { reason = "Hybrid authoring needs separate opaque trunk and alpha-tested crown shapes, without blended/effect parts."; return null; }
             var trunk = new LodMesh { Path = source.Path, Parts = bark };
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            hash.AppendData(Encoding.UTF8.GetBytes(FormattableString.Invariant($"hybrid3|{source.Path}|{settings.TrunkTextureSize}|{settings.TrunkUnitsPerPixel:R}")));
+            hash.AppendData(Encoding.UTF8.GetBytes(FormattableString.Invariant($"hybrid4|{source.Path}|{settings.TrunkTextureSize}|{settings.TrunkUnitsPerPixel:R}")));
             hash.AppendData(Read(source.Path) ?? throw new FileNotFoundException(source.Path));
             foreach (var part in bark) hash.AppendData(Encoding.UTF8.GetBytes(part.Material.Key));
             foreach (var texture in bark.SelectMany(p => p.Material.Textures).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
@@ -57,7 +58,7 @@ internal sealed class HybridTreeAuthor(AssetIndex assets, Tree3DSettings setting
                 {
                     var loader = TextureGeneration.TextureLoader(Read);
                     BillboardImage Render(BillboardView view) => BillboardRenderer.Render(trunk, loader, settings.TrunkTextureSize,
-                        unitsPerPixel: settings.TrunkUnitsPerPixel, view: view, originCentered: true, light: BillboardLight.Trunk)
+                        unitsPerPixel: settings.TrunkUnitsPerPixel, view: view, light: BillboardLight.Trunk)
                         ?? throw new InvalidDataException("Trunk has no visible surface in the " + view + " view.");
                     var front = Render(BillboardView.Front); var side = Render(BillboardView.Side);
                     var files = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -67,7 +68,7 @@ internal sealed class HybridTreeAuthor(AssetIndex assets, Tree3DSettings setting
                         Write(stem + $"_{view}.dds", TextureImages.Encode(new(image.Rgba, image.Width, image.Height), alpha: true));
                         Write(stem + $"_{view}_n.dds", TextureImages.Encode(new(image.NormalRgba!, image.Width, image.Height), normal: true));
                     }
-                    entry = new(stem, new(front.WorldWidth, front.WorldHeight, front.ShiftZ), new(side.WorldWidth, side.WorldHeight, side.ShiftZ), files);
+                    entry = new(stem, new(front.WorldWidth, front.WorldHeight, front.ShiftZ, front.CenterX), new(side.WorldWidth, side.WorldHeight, side.ShiftZ, side.CenterX), files);
                     WriteAtomic(manifest, JsonSerializer.SerializeToUtf8Bytes(entry));
                     void Write(string relative, byte[] bytes) { WriteAtomic(GamePath.ToFileSystemPath(_root, relative), bytes); files[relative] = Digest(bytes); }
                 }
@@ -112,7 +113,7 @@ internal sealed class HybridTreeAuthor(AssetIndex assets, Tree3DSettings setting
     {
         var f = side ? entry.Side : entry.Front; string stem = entry.Stem + (side ? "_2" : "_1");
         var across = side ? Vector3.UnitY : Vector3.UnitX; var normal = side ? Vector3.UnitX : -Vector3.UnitY;
-        var bottom = Vector3.UnitZ * f.Bottom; var top = bottom + Vector3.UnitZ * f.Height; var half = across * (f.Width * .5f);
+        var bottom = across * f.Center + Vector3.UnitZ * f.Bottom; var top = bottom + Vector3.UnitZ * f.Height; var half = across * (f.Width * .5f);
         return new()
         {
             Name = side ? "Native trunk side" : "Native trunk front",

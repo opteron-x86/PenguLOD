@@ -129,7 +129,7 @@ public static partial class TextureGeneration
                 // Grass has its own detail setting: a tuft is around 100 units wide, so at the tree setting it would get the 16 px minimum.
                 BillboardImage? Render(BillboardView view) => BillboardRenderer.Render(mesh, isGrass ? grassLoader : loader, request.BillboardMaxSize, vertexColors: !isGrass,
                     unitsPerPixel: (isGrass ? request.GrassUnitsPerPixel : request.UnitsPerPixel) / scale, brightness: request.Brightness, materials: request.Materials,
-                    view: view, originCentered: true, grassTextures: isGrass ? quality.GrassTextures : GrassTextureMode.Basic,
+                    view: view, grassTextures: isGrass ? quality.GrassTextures : GrassTextureMode.Basic,
                     complexGrassThreshold: quality.ComplexGrassThreshold, light: isGrass ? quality.Grass : quality.Trees);
                 var img = Render(BillboardView.Front)
                     ?? throw new InvalidDataException("The model rendered no visible pixels.");
@@ -147,9 +147,9 @@ public static partial class TextureGeneration
                     outputs.Add((target + "_2.dds", TextureImages.Encode(new(side.Rgba, side.Width, side.Height), alpha: true)));
                     outputs.Add((target + "_2_n.dds", TextureImages.Encode(new(side.NormalRgba!, side.Width, side.Height), normal: true)));
                 }
-                string metadata = FormattableString.Invariant($"[LOD]\r\nWidth={img.WorldWidth:F6}\r\nHeight={img.WorldHeight:F6}\r\nShiftX=0\r\nShiftY=0\r\nShiftZ={img.ShiftZ:F6}\r\nScale=1.000000\r\nWidth_1={img.WorldWidth:F6}\r\nHeight_1={img.WorldHeight:F6}\r\nModel={path}\r\nGenerator=PenguLOD native textures\r\n");
+                string metadata = FormattableString.Invariant($"[LOD]\r\nWidth={img.WorldWidth:F6}\r\nHeight={img.WorldHeight:F6}\r\nShiftX=0\r\nShiftY=0\r\nShiftZ={img.ShiftZ:F6}\r\nCenterX={img.CenterX:F6}\r\nScale=1.000000\r\nWidth_1={img.WorldWidth:F6}\r\nHeight_1={img.WorldHeight:F6}\r\nModel={path}\r\nGenerator=PenguLOD native textures\r\n");
                 metadata += FormattableString.Invariant($"ResolutionScale={scale:R}\r\n");
-                if (side is not null) metadata += FormattableString.Invariant($"Width_2={side.WorldWidth:F6}\r\nHeight_2={side.WorldHeight:F6}\r\n");
+                if (side is not null) metadata += FormattableString.Invariant($"Width_2={side.WorldWidth:F6}\r\nHeight_2={side.WorldHeight:F6}\r\nCenterY={side.CenterX:F6}\r\n");
                 outputs.Add((target + ".txt", Encoding.UTF8.GetBytes(metadata)));
                 foreach (var (file, bytesOut) in outputs) write(file, bytesOut);
                 list.Add(entry + ",True");
