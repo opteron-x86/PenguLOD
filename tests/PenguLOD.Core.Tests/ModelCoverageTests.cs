@@ -56,6 +56,23 @@ public class ModelCoverageTests
     }
 
     [Theory]
+    [InlineData("BSLeafAnimNode")]
+    [InlineData("BSTreeNode")]
+    public void TreeRootTransformIsIgnoredWhileOtherRootsAreComposed(string rootType)
+    {
+        // The engine places tree references without the root node's transform; the reader must match it.
+        var tree = NifGeometryReader.Read("tree", ModelNifFixture.Create(ModelNifFixture.Geometry.Packed, rootType: rootType, rootScale: 2.2f));
+        Assert.Empty(tree.Warnings);
+        // A 2.2x root at x=100 would otherwise scale and shift the shape; the tree root is dropped entirely.
+        Assert.Equal(new Vector3(7, 0, 0), Assert.Single(tree.Parts).Positions[0]);
+
+        // Any other root type is still composed, so the same scale and offset apply.
+        var node = NifGeometryReader.Read("node", ModelNifFixture.Create(ModelNifFixture.Geometry.Packed, rootType: "NiNode", rootScale: 2.2f));
+        Assert.Empty(node.Warnings);
+        Assert.Equal(115.4f, Assert.Single(node.Parts).Positions[0].X, 2);
+    }
+
+    [Theory]
     [InlineData(ModelNifFixture.Geometry.Triangles)]
     [InlineData(ModelNifFixture.Geometry.Packed)]
     [InlineData(ModelNifFixture.Geometry.Partition)]

@@ -8,7 +8,7 @@ using PenguLOD.Textures.Dds;
 
 namespace PenguLOD.Plugins.Authoring;
 
-public sealed record BillboardImage(byte[] Rgba, int Width, int Height, float WorldWidth, float WorldHeight, float ShiftZ, float Coverage, byte[]? NormalRgba = null);
+public sealed record BillboardImage(byte[] Rgba, int Width, int Height, float WorldWidth, float WorldHeight, float ShiftZ, float Coverage, byte[]? NormalRgba = null, float CenterX = 0f);
 
 /// <summary>
 /// Mipmapped orthographic software rasterizer for tree/grass billboards and TexGen <c>RenderedObjects</c>:
@@ -38,7 +38,7 @@ public static class BillboardRenderer
     private static readonly ConditionalWeakTable<byte[], MipPyramid> DataPyramids = new();
 
     public static BillboardImage? Render(LodMesh model, TextureLoader loadTexture, int maxPixels = 512, bool vertexColors = true, float minCoverage = 0f, float unitsPerPixel = 0, (Vector3 Min, Vector3 Max)? viewport = null, float brightness = 1, bool shaded = true, (int W, int H)? pixelSize = null, MaterialBakeSettings? materials = null,
-        BillboardView view = BillboardView.Front, bool originCentered = false, GrassTextureMode grassTextures = GrassTextureMode.Basic, float complexGrassThreshold = .1f,
+        BillboardView view = BillboardView.Front, GrassTextureMode grassTextures = GrassTextureMode.Basic, float complexGrassThreshold = .1f,
         BillboardLight? light = null)
     {
         light ??= BillboardLight.Tree;
@@ -56,12 +56,9 @@ public static class BillboardRenderer
         materials ??= new();
         materials.Validate();
         var (min, max) = viewport ?? Meshes.Authoring.LodMeshAuthor.Bounds(model);
-        if (originCentered && viewport is null)
-        {
-            float half = MathF.Max(MathF.Abs(min.X), MathF.Abs(max.X));
-            min.X = -half; max.X = half;
-        }
         float worldW = max.X - min.X, worldH = max.Z - min.Z;
+        // Horizontal center of the drawn extent: a card built around the model origin offsets by this to keep the silhouette on the trunk.
+        float centerX = (min.X + max.X) * .5f;
         if (!(worldW > 1f) || !(worldH > 1f)) return null;
 
         float scale = maxPixels / MathF.Max(worldW, worldH);
@@ -284,7 +281,7 @@ public static class BillboardRenderer
         int opaque = 0;
         for (int i = 3; i < img.Length; i += 4) if (img[i] >= 128) opaque++;
         if (opaque == 0) return null;
-        return new BillboardImage(img, iw, ih, worldW, worldH, min.Z, opaque / (float)(iw * ih), nimg);
+        return new BillboardImage(img, iw, ih, worldW, worldH, min.Z, opaque / (float)(iw * ih), nimg, centerX);
 
         Vector3 Screen(Vector3 v) => new((v.X - min.X) * sx, (max.Z - v.Z) * sz, v.Y);
         (byte[] Rgba, int Width, int Height)? Optional(string path)

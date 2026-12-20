@@ -364,6 +364,7 @@ public static class ModAuthorTool
                 string.Create(inv, $"Height={img.WorldHeight:F6}"),
                 "ShiftX=0.000000", "ShiftY=0.000000",
                 string.Create(inv, $"ShiftZ={img.ShiftZ:F6}"),
+                string.Create(inv, $"CenterX={img.CenterX:F6}"),
                 "Scale=1.000000",
                 string.Create(inv, $"Width_1={img.WorldWidth:F6}"),
                 string.Create(inv, $"Height_1={img.WorldHeight:F6}"),

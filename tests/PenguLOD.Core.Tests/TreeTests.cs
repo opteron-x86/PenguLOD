@@ -39,13 +39,18 @@ public class TreeTests
     }
 
     [Fact]
-    public void Billboard_txt_parses_width_height_and_shift()
+    public void Billboard_txt_parses_width_height_shift_and_center()
     {
-        var bb = TreeBillboard.Parse("x.dds", "[LOD]\r\nWidth=452.718445\r\nHeight=616.467651\r\nShiftZ=-258.783051\r\nScale=1.000000\r\nWidth_1=407.5\r\nHeight_1=600\r\n");
+        var bb = TreeBillboard.Parse("x.dds", "[LOD]\r\nWidth=452.718445\r\nHeight=616.467651\r\nShiftZ=-258.783051\r\nCenterX=120.5\r\nScale=1.000000\r\nWidth_1=407.5\r\nHeight_1=600\r\n");
         Assert.NotNull(bb);
         Assert.Equal(452.718445f, bb!.Width, 3);
         Assert.Equal(-258.783051f, bb.ShiftZ, 3);
+        Assert.Equal(120.5f, bb.Offset, 3);
         Assert.Equal(407.5f, TreeBillboard.Parse("x.dds", "Width=1\nHeight=1\nWidth_1=407.5\nHeight_1=600", useFirstView: true)!.Width);
+        // The side view reads Width_2/Height_2 and CenterY; the scale applies to both the size and the center; a missing center is zero.
+        var side = TreeBillboard.Parse("x.dds", "Width=10\nHeight=10\nWidth_2=8\nHeight_2=9\nCenterY=-30\nScale=2", view: 2)!;
+        Assert.Equal(16f, side.Width); Assert.Equal(18f, side.Height); Assert.Equal(-60f, side.Offset);
+        Assert.Equal(0f, TreeBillboard.Parse("x.dds", "Width=10\nHeight=10")!.Offset);
     }
 
     [Fact]

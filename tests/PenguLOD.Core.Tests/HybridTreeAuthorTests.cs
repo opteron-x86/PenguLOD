@@ -28,8 +28,9 @@ public class HybridTreeAuthorTests
         Assert.Equal(3, mesh.Parts.Count);
         Assert.Equal(Parts().Last().Positions, mesh.Parts.Single(p => p.Name == "crown").Positions);
         var front = mesh.Parts.Single(p => p.Name == "Native trunk front"); var side = mesh.Parts.Single(p => p.Name == "Native trunk side");
-        Assert.Equal(100, front.Positions.Max(p => p.X) - front.Positions.Min(p => p.X));
-        Assert.Equal(160, side.Positions.Max(p => p.Y) - side.Positions.Min(p => p.Y));
+        // Tight frames: each card spans the trunk's true extent on its view axis, centered so the bark lands on the model origin.
+        Assert.Equal(10, front.Positions.Min(p => p.X)); Assert.Equal(50, front.Positions.Max(p => p.X));
+        Assert.Equal(-20, side.Positions.Min(p => p.Y)); Assert.Equal(80, side.Positions.Max(p => p.Y));
         Assert.All(front.Positions.Concat(side.Positions), p => Assert.InRange(p.Z, 10, 510));
         Assert.Equal(-Vector3.UnitY, front.Normals[0]); Assert.Equal(Vector3.UnitX, side.Normals[0]);
         string output = Path.Combine(f.Root, "lod"); Assert.Equal(4, source.PublishHybridTextures(output));
@@ -37,7 +38,8 @@ public class HybridTreeAuthorTests
         {
             var image = TextureImages.Decode(File.ReadAllBytes(GamePath.ToFileSystemPath(output, part.Material.Textures[0])));
             Assert.Contains(Enumerable.Range(0, image.Pixels.Length / 4), i => image.Pixels[i * 4 + 3] > 200 && image.Pixels[i * 4] > image.Pixels[i * 4 + 1]);
-            Assert.Contains(Enumerable.Range(0, image.Pixels.Length / 4), i => image.Pixels[i * 4 + 3] == 0);
+            // The closed trunk box fills the tight frame: no transparent margin is wasted on the card.
+            Assert.DoesNotContain(Enumerable.Range(0, image.Pixels.Length / 4), i => image.Pixels[i * 4 + 3] == 0);
             Assert.True(File.Exists(GamePath.ToFileSystemPath(output, part.Material.Textures[1])));
         }
     }

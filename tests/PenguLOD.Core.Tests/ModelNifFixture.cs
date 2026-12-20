@@ -14,14 +14,15 @@ public static class ModelNifFixture
         float weight = .25f, bool badIndex = false, bool truncate = false, bool le = false, bool effect = false,
         bool unsupportedEffect = false, bool modelNormals = false, ushort? alphaFlags = null, byte alphaThreshold = 128,
         bool rotatedBones = false, string normalTexture = @"textures\green_n.dds", string diffuseTexture = @"textures\green.dds",
-        int skinDataBones = 2, bool staleLegacyWeights = false, bool orphanVertex = false)
+        int skinDataBones = 2, bool staleLegacyWeights = false, bool orphanVertex = false,
+        string rootType = "NiNode", float rootScale = 1)
     {
         bool legacy = geometry is Geometry.Triangles or Geometry.Strips;
         bool partitioned = geometry is Geometry.Partition or Geometry.DynamicPartition;
         bool dynamic = geometry is Geometry.Dynamic or Geometry.DynamicPartition;
         skinned |= partitioned;
         var w = new NifWriter();
-        int root = w.Reserve("NiNode"), bone0 = w.Reserve("NiNode"), bone1 = w.Reserve("NiNode");
+        int root = w.Reserve(rootType), bone0 = w.Reserve("NiNode"), bone1 = w.Reserve("NiNode");
         int shape = w.Reserve(legacy ? geometry == Geometry.Strips ? "NiTriStrips" : "NiTriShape" : dynamic ? "BSDynamicTriShape" : "BSTriShape");
         int data = legacy ? w.Reserve(geometry == Geometry.Strips ? "NiTriStripsData" : "NiTriShapeData") : -1;
         int skin = skinned ? w.Reserve("BSDismemberSkinInstance") : -1;
@@ -31,12 +32,12 @@ public static class ModelNifFixture
         int textures = w.Reserve("BSShaderTextureSet");
         int alpha = alphaFlags.HasValue ? w.Reserve("NiAlphaProperty") : -1;
         int name = w.String("test shape");
-        void Node(int index, float x, params int[] children) => w.Set(index, b =>
+        void Node(int index, float x, float scale, params int[] children) => w.Set(index, b =>
         {
-            NifWriter.WriteObjectNet(b, -1); NifWriter.WriteAvObject(b, 14, new(x, 0, 0), 1);
+            NifWriter.WriteObjectNet(b, -1); NifWriter.WriteAvObject(b, 14, new(x, 0, 0), scale);
             b.Write((uint)children.Length); foreach (int child in children) b.Write(child); b.Write(0u);
         });
-        Node(root, 100, bone0, bone1, shape); Node(bone0, 10); Node(bone1, 30);
+        Node(root, 100, rootScale, bone0, bone1, shape); Node(bone0, 10, 1); Node(bone1, 30, 1);
         const int vertices = 4;
         ushort[] triangles = [0, 1, 2, 2, 1, 3];
         // The last vertex is in the buffer without weights, and no triangle uses it.

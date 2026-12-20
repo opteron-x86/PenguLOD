@@ -177,6 +177,8 @@ public static class TreeLodGenerator
                 if (!atlas.Rects.TryGetValue(path, out var rect)) continue;
                 var bb = firstBillboard[path];
                 typeIndex[path] = typeList.Count;
+                // The .btt card is drawn centered on the placement point and the format carries no offset, so the tight
+                // texture must map onto the tight width: the silhouette then lands centered on the trunk, unstretched.
                 typeList.Add(new(typeList.Count, bb.Width, bb.Height, rect.U0, rect.V0, rect.U1, rect.V1));
             }
 

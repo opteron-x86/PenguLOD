@@ -7,8 +7,10 @@ namespace PenguLOD.Core.World;
 /// <summary>
 /// One tree billboard: a front-facing image (TexGen/LODGen <c>textures\terrain\lodgen\&lt;plugin&gt;\&lt;model&gt;_&lt;formid&gt;.dds</c>)
 /// plus the size and vertical offset read from the matching <c>.txt</c>.
+/// <paramref name="Offset"/> shifts the card along its width axis so the drawn silhouette sits on the model origin:
+/// the front view's <c>CenterX</c>, the side view's <c>CenterY</c>.
 /// </summary>
-public sealed record TreeBillboard(string TexturePath, float Width, float Height, float ShiftZ)
+public sealed record TreeBillboard(string TexturePath, float Width, float Height, float ShiftZ, float Offset = 0f)
 {
     /// <summary>
     /// Parses a TexGen/LODGen billboard <c>.txt</c>. <paramref name="useFirstView"/> picks the <c>_1</c> view's
@@ -31,8 +33,10 @@ public sealed record TreeBillboard(string TexturePath, float Width, float Height
         if (useFirstView && view == 0) view = 1;
         float width = view > 0 && values.TryGetValue($"Width_{view}", out var w1) ? w1 : values.GetValueOrDefault("Width");
         float height = view > 0 && values.TryGetValue($"Height_{view}", out var h1) ? h1 : values.GetValueOrDefault("Height");
+        float offset = (view == 2 ? values.GetValueOrDefault("CenterY") : values.GetValueOrDefault("CenterX")) * scale;
+        if (!float.IsFinite(offset)) offset = 0f;
         if (width <= 0 || height <= 0 || !float.IsFinite(width * scale + height * scale + values.GetValueOrDefault("ShiftZ") * scale)) return null;
-        return new TreeBillboard(texturePath, width * scale, height * scale, values.GetValueOrDefault("ShiftZ") * scale);
+        return new TreeBillboard(texturePath, width * scale, height * scale, values.GetValueOrDefault("ShiftZ") * scale, offset);
     }
 }
 

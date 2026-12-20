@@ -167,7 +167,11 @@ public static partial class NifGeometryReader
                 var r = nif.ReaderFor(block);
                 var av = ReadAvObject(nif, ref r);
                 if ((av.Flags & 1) != 0) return;
-                var world = av.Local * parent;
+                // The engine ignores the root node's transform when placing tree references; match it so
+                // billboards and tree LOD measure the shapes the way the engine draws them.
+                var world = depth == 0 && block.Type is "BSLeafAnimNode" or "BSTreeNode"
+                    ? parent
+                    : av.Local * parent;
                 int count = checked((int)r.U32());
                 r.Require(checked(count * 4));
                 var children = new int[count];

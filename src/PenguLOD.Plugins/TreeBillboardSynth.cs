@@ -65,7 +65,7 @@ public sealed class TreeBillboardSynth(IAssetSource assets, string? cacheRoot = 
         var sb = new StringBuilder().Append(Convert.ToHexString(SHA256.HashData(bytes))).Append('|').Append(variant?.Id);
         foreach (var t in mesh.Parts.SelectMany(p => p.Material.Textures).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
             sb.Append('|').Append(assets.Fingerprint(TexturePath(t)));
-        var source = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("v7-pengulod|" + sb))).ToLowerInvariant()[..24];
+        var source = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("v9-pengulod|" + sb))).ToLowerInvariant()[..24];
 
         var dir = Path.Combine(_root, "textures", "terrain", "lodgen", pluginFolder);
         var main = Path.Combine(dir, name + ".dds");
@@ -78,9 +78,9 @@ public sealed class TreeBillboardSynth(IAssetSource assets, string? cacheRoot = 
                     || File.Exists(Path.Combine(dir, name + "_2.dds")) && File.Exists(Path.Combine(dir, name + "_2_n.dds")))) return true;
         }
 
-        var img = BillboardRenderer.Render(mesh, LoadTexture, originCentered: true);
+        var img = BillboardRenderer.Render(mesh, LoadTexture);
         if (img is null) { reason = "no visible pixels"; return false; }
-        var side = BillboardRenderer.Render(mesh, LoadTexture, view: BillboardView.Side, originCentered: true);
+        var side = BillboardRenderer.Render(mesh, LoadTexture, view: BillboardView.Side);
         lock (_write)
         {
             Directory.CreateDirectory(dir);
@@ -100,10 +100,11 @@ public sealed class TreeBillboardSynth(IAssetSource assets, string? cacheRoot = 
                 string.Create(inv, $"Height={img.WorldHeight:F6}"),
                 "ShiftX=0.000000", "ShiftY=0.000000",
                 string.Create(inv, $"ShiftZ={img.ShiftZ:F6}"),
+                string.Create(inv, $"CenterX={img.CenterX:F6}"),
                 "Scale=1.000000",
                 string.Create(inv, $"Width_1={img.WorldWidth:F6}"),
                 string.Create(inv, $"Height_1={img.WorldHeight:F6}"),
-                side is null ? "" : string.Create(inv, $"Width_2={side.WorldWidth:F6}\r\nHeight_2={side.WorldHeight:F6}"),
+                side is null ? "" : string.Create(inv, $"Width_2={side.WorldWidth:F6}\r\nHeight_2={side.WorldHeight:F6}\r\nCenterY={side.CenterX:F6}"),
                 $"Model={model}",
                 "Source=" + source,
                 "Generator=PenguLOD tree billboards (no TexGen)", ""));
